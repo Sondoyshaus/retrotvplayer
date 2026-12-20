@@ -144,6 +144,11 @@ public partial class MainWindow : Window
     {
         _isPowerOn = !_isPowerOn;
 
+        // Clear running animations so new transitions always start cleanly
+        TubeScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        TubeContent.BeginAnimation(OpacityProperty, null);
+        ScanlineOverlay.BeginAnimation(OpacityProperty, null);
+
         if (_isPowerOn)
         {
             PowerBtn.Content = "POWER: ON";
@@ -162,14 +167,26 @@ public partial class MainWindow : Window
                 StandbyScreen.Visibility = Visibility.Visible;
             }
 
-            TubeScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(220))
-                {
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                });
+            TubeContent.Opacity = 1.0;
+            TubeScale.ScaleY = 0.015;
 
-            ScanlineOverlay.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(ScanlineSlider.Value, TimeSpan.FromMilliseconds(180)));
+            var expandY = new DoubleAnimation
+            {
+                From = 0.015,
+                To = 1.0,
+                Duration = TimeSpan.FromMilliseconds(220),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            };
+
+            var showScanlines = new DoubleAnimation
+            {
+                From = 0.0,
+                To = ScanlineSlider.Value,
+                Duration = TimeSpan.FromMilliseconds(180)
+            };
+
+            TubeScale.BeginAnimation(ScaleTransform.ScaleYProperty, expandY);
+            ScanlineOverlay.BeginAnimation(OpacityProperty, showScanlines);
         }
         else
         {
@@ -178,16 +195,36 @@ public partial class MainWindow : Window
             PowerLed.Fill = new SolidColorBrush(Color.FromRgb(65, 20, 20));
             PowerLedLabel.Text = "STANDBY";
 
+            // Capture one final frame before pausing so the last image is present during collapse
+            CaptureLowResFrame();
             VideoPlayer.Pause();
 
-            TubeScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(0.015, TimeSpan.FromMilliseconds(180))
-                {
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-                });
+            var collapseY = new DoubleAnimation
+            {
+                From = TubeScale.ScaleY,
+                To = 0.012,
+                Duration = TimeSpan.FromMilliseconds(170),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
 
-            ScanlineOverlay.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(150)));
+            var fadeTube = new DoubleAnimation
+            {
+                From = 1.0,
+                To = 0.0,
+                BeginTime = TimeSpan.FromMilliseconds(120),
+                Duration = TimeSpan.FromMilliseconds(100)
+            };
+
+            var hideScanlines = new DoubleAnimation
+            {
+                From = ScanlineOverlay.Opacity,
+                To = 0.0,
+                Duration = TimeSpan.FromMilliseconds(140)
+            };
+
+            TubeScale.BeginAnimation(ScaleTransform.ScaleYProperty, collapseY);
+            TubeContent.BeginAnimation(OpacityProperty, fadeTube);
+            ScanlineOverlay.BeginAnimation(OpacityProperty, hideScanlines);
         }
     }
 
@@ -203,6 +240,7 @@ public partial class MainWindow : Window
     {
         if (ScanlineOverlay != null && _isPowerOn)
         {
+            ScanlineOverlay.BeginAnimation(OpacityProperty, null);
             ScanlineOverlay.Opacity = e.NewValue;
         }
     }

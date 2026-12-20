@@ -18,7 +18,7 @@ It downsamples video playback to a retro vertical resolution and layers an exact
 
 ## Requirements
 
-* **To run the packaged installer / standalone folder:** Windows 10/11 (x64). No separate .NET runtime required for the self-contained build.
+* **To run the packaged installer / standalone folder:** Windows 8.1/10/11 (x64). No separate .NET runtime required for the self-contained build.
 * **To build from source:** [.NET SDK 11](https://dotnet.microsoft.com/) on Windows.
 
 ---
